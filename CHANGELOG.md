@@ -15,6 +15,7 @@ The project uses semantic versioning. Dates are shown in ISO format. The newest 
 - A review of all 42 feeds on production found every source read live and the payload current. The Microsoft and CrowdStrike complaints were about what the screen said, not about broken collection.
 - Microsoft 365: the service list now shows the number of open items in the unofficial Microsoft admin feed under the Microsoft 365 row, without changing its state or any total. The panel no longer says Microsoft reports "everything is working"; it says the public status page shows no broad outage and covers only the admin centers and consumer services. Open advisories are listed directly instead of behind a collapsed "lower priority" toggle, and the issue card names the affected Microsoft services instead of "0 incidents and 8 advisories per service".
 - CrowdStrike: CrowdStrike has no public status page (`status.falcon.crowdstrike.com` redirects to the Falcon sign-in), so it stays Not confirmed. The message now says so plainly, and the panel button opens the Falcon status page to sign in. Access-gated providers carry that link as `status_page`; it is never read by the collector or the browser.
+- Slack: an item Slack labels a notice (such as the December 2026 encryption rollout) is shown as maintenance in progress and no longer makes Slack Degraded. A Slack incident or outage still sets the state.
 
 ### Microsoft admin feed supplement (November 14, 2026)
 

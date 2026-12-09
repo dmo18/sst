@@ -497,15 +497,25 @@ export async function parseSlackCurrentStatus(provider, source = resolvePublicSo
   if (!body || !['ok', 'active'].includes(body.status) || !Array.isArray(body.active_incidents)) {
     return providerStatus(provider, source, 'Slack returned an unreadable current status', 'blue', false, 'The official Slack current API did not return its documented status and active_incidents fields.', logs, [], [], 'limited', { schemaFingerprint: fingerprint });
   }
-  const live = body.active_incidents.filter(item => item && item.status === 'active');
-  const maintenance = body.active_incidents
-    .filter(item => item && item.status === 'scheduled')
-    .map(item => makeMaintenance(provider, source, {
-      id: item.id, title: item.title, note: item.notes?.[0]?.body || 'Slack scheduled maintenance',
-      status: 'scheduled', startsAt: item.date_created, announcedAt: item.date_created,
+  const active = body.active_incidents.filter(item => item && item.status === 'active');
+  // Slack labels planned changes (such as a staged rollout) as type "notice".
+  // A notice is shown as maintenance in progress and never sets a state.
+  const notices = active.filter(item => item.type === 'notice');
+  const live = active.filter(item => item.type !== 'notice');
+  const maintenance = [
+    ...body.active_incidents
+      .filter(item => item && item.status === 'scheduled')
+      .map(item => makeMaintenance(provider, source, {
+        id: item.id, title: item.title, note: item.notes?.[0]?.body || 'Slack scheduled maintenance',
+        status: 'scheduled', startsAt: item.date_created, announcedAt: item.date_created,
+        latestUpdate: item.date_updated, affectedService: (item.services || []).join(', '), url: item.url
+      })),
+    ...notices.map(item => makeMaintenance(provider, source, {
+      id: item.id, title: item.title, note: item.notes?.at(-1)?.body || item.notes?.[0]?.body || 'Slack notice',
+      status: 'in_progress', startsAt: item.date_created, announcedAt: item.date_created,
       latestUpdate: item.date_updated, affectedService: (item.services || []).join(', '), url: item.url
     }))
-    .filter(item => maintenanceIsRelevant(item));
+  ].filter(item => maintenanceIsRelevant(item));
   const incidents = live
     .filter(item => incidentEvidenceIsCurrent({ title: item.title, note: item.notes?.[0]?.body, status: item.status, latestUpdate: item.date_updated, firstDetected: item.date_created }, Date.now(), INCIDENT_MAX_AGE_DAYS, { requireTimestamp: true }))
     .map(item => makeIncident(provider, source, {
@@ -520,6 +530,7 @@ export async function parseSlackCurrentStatus(provider, source = resolvePublicSo
     return providerStatus(provider, source, `${incidents.length} current Slack incident${incidents.length === 1 ? '' : 's'}`, color, true, '', logs, incidents, maintenance, 'available', { schemaFingerprint: fingerprint });
   }
   if (body.status === 'ok' && live.length === 0) return providerStatus(provider, source, 'Slack reports all services operational', 'green', true, '', logs, [], maintenance, 'available', { schemaFingerprint: fingerprint });
+  if (live.length === 0 && notices.length > 0) return providerStatus(provider, source, `Slack reports no incident; ${notices.length} planned notice${notices.length === 1 ? '' : 's'} posted`, 'green', true, '', logs, [], maintenance, 'available', { schemaFingerprint: fingerprint });
   return providerStatus(provider, source, 'Slack current status inconclusive', 'blue', false, 'The official current API reported an active condition without sufficiently recent timestamped incident evidence.', logs, [], maintenance, 'limited', { schemaFingerprint: fingerprint });
 }
 
