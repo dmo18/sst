@@ -150,6 +150,8 @@ export interface ProviderStatus {
   problem_component_count?: number;
   health_access?: 'public' | 'authenticated';
   health_observable?: boolean;
+  /** Vendor status page that needs a sign-in. A link for people only; never read. */
+  status_page?: string;
 }
 
 export interface IncidentUpdate {

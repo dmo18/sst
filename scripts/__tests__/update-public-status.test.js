@@ -69,6 +69,40 @@ test('Slack current outage carries vendor time, services and official incident l
   } finally { globalThis.fetch = original; }
 });
 
+test('a Slack notice is shown as maintenance and never sets a degraded or outage state', async () => {
+  const original = globalThis.fetch;
+  const now = new Date().toISOString();
+  globalThis.fetch = async () => response(JSON.stringify({
+    status: 'active', active_incidents: [{
+      id: '1584', date_created: now, date_updated: now,
+      title: 'Hybrid Post-Quantum Encryption Updates', type: 'notice', status: 'active',
+      url: 'https://slack-status.com/2026-12/fba5a1806dc01de1', services: ['Connectivity'],
+      notes: [{ date_created: now, body: 'Slack not loading or connecting may be seen during the rollout.' }]
+    }]
+  }), 200, 'application/json');
+  try {
+    const result = await parseSlackCurrentStatus({ id: 'slack', name: 'Slack', enabled: true });
+    assert.equal(result.service_state, 'operational');
+    assert.equal(result.incidents.length, 0);
+    assert.equal(result.maintenance.length, 1);
+    assert.equal(result.maintenance[0].status, 'in_progress');
+    assert.equal(result.maintenance[0].title, 'Hybrid Post-Quantum Encryption Updates');
+  } finally { globalThis.fetch = original; }
+});
+
+test('a Slack incident still sets a state when a notice is also posted', async () => {
+  const original = globalThis.fetch;
+  const now = new Date().toISOString();
+  const item = (id, type, title) => ({ id, date_created: now, date_updated: now, title, type, status: 'active', url: `https://slack-status.com/${id}`, services: ['Messaging'], notes: [{ date_created: now, body: 'Update.' }] });
+  globalThis.fetch = async () => response(JSON.stringify({ status: 'active', active_incidents: [item('1', 'notice', 'Planned rollout'), item('2', 'incident', 'Messages are delayed')] }), 200, 'application/json');
+  try {
+    const result = await parseSlackCurrentStatus({ id: 'slack', name: 'Slack', enabled: true });
+    assert.equal(result.service_state, 'degraded');
+    assert.deepEqual(result.incidents.map(incident => incident.title), ['Messages are delayed']);
+    assert.equal(result.maintenance.length, 1);
+  } finally { globalThis.fetch = original; }
+});
+
 test('statuspage API URLs resolve to public pages and feeds', () => {
   const provider = {
     id: 'vendor',
@@ -336,6 +370,7 @@ test('verified public source overrides use current first-party sources', () => {
   assert.equal(additionalPublicOverrides.kaseya.regionScope, 'us');
   assert.equal(additionalPublicOverrides.okta.regionScope, 'us');
   assert.equal(additionalPublicOverrides.crowdstrike.healthAccess, 'authenticated');
+  assert.equal(additionalPublicOverrides.crowdstrike.pageUrl, 'https://status.falcon.crowdstrike.com/');
   assert.equal(additionalPublicOverrides.intermedia.healthAccess, 'authenticated');
 });
 

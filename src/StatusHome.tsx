@@ -168,15 +168,15 @@ function ServiceDetail({ source, incidents, maintenance, now, onClose, advisorie
         </header>
         <div className="sh-drawer-body">
           {troubled && <ProblemBox source={source} incidents={incidents} now={now} />}
-          {source.serviceState === 'operational' && <div className="sh-plain"><p>{source.provider} reports that everything is working.</p></div>}
-          {source.serviceState === 'unknown' && <div className="sh-plain"><p>{unknownReason(source)}</p><p>This is not shown as working until the vendor confirms it.</p></div>}
+          {source.serviceState === 'operational' && source.id !== 'microsoft365' && <div className="sh-plain"><p>{source.provider} reports that everything is working.</p></div>}
+          {source.serviceState === 'operational' && source.id === 'microsoft365' && <div className="sh-plain"><p>Microsoft's public status page shows no broad outage right now.</p><p>That page covers the admin centers and consumer services only. It does not show the health of Exchange, Teams, SharePoint or Intune in your tenants.</p></div>}
+          {source.serviceState === 'unknown' && <div className="sh-plain"><p>{unknownReason(source)}</p><p>{source.statusPage ? 'This page cannot sign in for you, so it always stays Not confirmed here. Use the button below to check it yourself.' : 'This is not shown as working until the vendor confirms it.'}</p></div>}
           {maintenance.length > 0 && (
             <section className="sh-block">
               <h3>Planned maintenance</h3>
               <ul className="sh-lines">{maintenance.map(item => <li key={item.id}><b>{item.title}</b><span>{item.status === 'in_progress' ? 'In progress now' : `Starts ${dayAndClock(item.starts_at, now)}`}</span></li>)}</ul>
             </section>
           )}
-          {source.id === 'microsoft365' && <p className="sh-note">This is what Microsoft publishes for everyone. It is not the health of one customer tenant.</p>}
           {source.id === 'microsoft365' && advisories && <MicrosoftAdvisoryBlock advisories={advisories} now={now} />}
           <details className="sh-how">
             <summary>How we know this</summary>
@@ -188,7 +188,11 @@ function ServiceDetail({ source, incidents, maintenance, now, onClose, advisorie
             </dl>
           </details>
         </div>
-        <footer className="sh-drawer-foot"><a className="sh-button" href={incidents[0]?.url || source.source} target="_blank" rel="noopener noreferrer">Open the vendor's status page</a></footer>
+        <footer className="sh-drawer-foot">
+          {source.statusPage && !incidents.length
+            ? <a className="sh-button" href={source.statusPage} target="_blank" rel="noopener noreferrer">Sign in to see {source.provider} status</a>
+            : <a className="sh-button" href={incidents[0]?.url || source.source} target="_blank" rel="noopener noreferrer">Open the vendor's status page</a>}
+        </footer>
       </aside>
     </div>
   );
@@ -212,17 +216,26 @@ function MicrosoftAdvisoryBlock({ advisories, now }: { advisories: MicrosoftAdvi
   if (!advisories.items.length) return null;
   return (
     <section className="sh-block sh-advisories" aria-labelledby="sh-advisories-title">
-      <h3 id="sh-advisories-title">More from Microsoft's admin feed <span>Unofficial</span></h3>
+      <h3 id="sh-advisories-title">{advisorySummary(advisories)} in Microsoft's admin feed <span>Unofficial</span></h3>
       <p className="sh-note">Relayed by {advisories.publisher} from its own Microsoft 365 tenant, read {agoWords(advisories.fetchedAt, now)}. It may not match your tenants and it does not change the status above. <a href={advisories.sourceUrl} target="_blank" rel="noopener noreferrer">Open the source page</a></p>
-      {incidents.length > 0 && <ul className="sh-advisory-list">{incidents.map(item => <AdvisoryItem key={item.id} item={item} now={now} />)}</ul>}
-      {notices.length > 0 && (
-        <details className="sh-how">
-          <summary>{notices.length} lower priority {notices.length === 1 ? 'advisory' : 'advisories'}</summary>
-          <ul className="sh-advisory-list">{notices.map(item => <AdvisoryItem key={item.id} item={item} now={now} />)}</ul>
-        </details>
-      )}
+      {incidents.length > 0 && <><h4 className="sh-advisory-group">Incidents</h4><ul className="sh-advisory-list">{incidents.map(item => <AdvisoryItem key={item.id} item={item} now={now} />)}</ul></>}
+      {notices.length > 0 && <><h4 className="sh-advisory-group">Advisories</h4><ul className="sh-advisory-list">{notices.map(item => <AdvisoryItem key={item.id} item={item} now={now} />)}</ul></>}
     </section>
   );
+}
+
+/** "2 incidents and 7 advisories open", or just the part that is not zero. */
+export function advisorySummary(advisories: MicrosoftAdvisories): string {
+  const incidents = advisories.items.filter(item => item.classification === 'incident').length;
+  const notices = advisories.items.filter(item => item.classification === 'advisory').length;
+  const parts = [incidents ? count(incidents, 'incident', 'incidents') : '', notices ? count(notices, 'advisory', 'advisories') : ''].filter(Boolean);
+  return `${parts.join(' and ')} open`;
+}
+
+/** The affected Microsoft services, most recently updated first, without repeats. */
+export function advisoryServices(advisories: MicrosoftAdvisories): string {
+  const names = [...new Set(advisories.items.map(item => item.service).filter(Boolean))];
+  return names.length > 4 ? `${names.slice(0, 4).join(', ')} and ${names.length - 4} more` : names.join(', ');
 }
 
 type ServiceFilter = 'all' | 'issues' | 'working';
@@ -432,7 +445,8 @@ export function StatusHome({ model, lifecycle, now, onRefresh, browserCheckedAt 
                     <button type="button" className="sh-row is-unknown" onClick={() => setSelectedId('microsoft365')}>
                       <ProviderIcon id="microsoft365" name="Microsoft 365" />
                       <span className="sh-row-text">
-                        <span className="sh-row-head"><b>{count(advisories.items.filter(item => item.classification === 'incident').length, 'incident', 'incidents')} and {count(advisories.items.filter(item => item.classification === 'advisory').length, 'advisory', 'advisories')} per service</b></span>
+                        <span className="sh-row-head"><b>Microsoft 365: {advisorySummary(advisories)}</b></span>
+                        <span className="sh-row-title">{advisoryServices(advisories)}</span>
                         <span className="sh-row-title">Relayed by a third party from its own tenant. Not counted in the totals above.</span>
                       </span>
                       <svg className="sh-chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -458,7 +472,7 @@ export function StatusHome({ model, lifecycle, now, onRefresh, browserCheckedAt 
                   <li key={source.id}>
                     <button type="button" className={`sh-service is-${source.serviceState}`} onClick={() => setSelectedId(source.id)}>
                       <ProviderIcon id={source.id} name={source.provider} />
-                      <span className="sh-service-name">{source.provider}</span>
+                      <span className="sh-service-name">{source.provider}{source.id === 'microsoft365' && advisories && advisories.items.length > 0 && <span className="sh-service-hint">{advisorySummary(advisories)}, unofficial</span>}</span>
                       <StateLabel state={source.serviceState} />
                     </button>
                   </li>

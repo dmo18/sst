@@ -50,6 +50,8 @@ export interface DiagnosticSource {
   message: string;
   source: string;
   sourceHost: string;
+  /** Sign-in status page for a vendor with no public status feed. */
+  statusPage?: string;
   ok: boolean;
   checkedAt: string;
   sourceType: string;
@@ -438,6 +440,7 @@ export function buildIssueConsoleModel(payload: StatusPayload, version: string, 
       message: provider.message || '',
       source: provider.source,
       sourceHost,
+      statusPage: provider.health_access === 'authenticated' && /^https:\/\//.test(provider.status_page || '') ? provider.status_page || '' : '',
       ok: provider.ok,
       checkedAt: provider.checked_at || payload.generated_at,
       sourceType: provider.source_type || 'unknown',
