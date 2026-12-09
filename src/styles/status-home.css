@@ -561,6 +561,21 @@
   white-space: nowrap;
 }
 
+.app-frame[data-surface="home"] .sh-service-hint {
+  display: block;
+  overflow: hidden;
+  color: var(--sh-ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.app-frame[data-surface="home"] .sh-advisory-group {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .app-frame[data-surface="home"] .sh-empty {
   padding: 12px 4px;
   color: var(--sh-ink-soft);

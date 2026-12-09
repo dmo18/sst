@@ -305,6 +305,7 @@ function providerStatus(provider, source, status, color, ok, message, logs, inci
     component_status: extras.components || [],
     schema_fingerprint: extras.schemaFingerprint || '',
     ...(extras.healthAccess ? { health_access: extras.healthAccess } : {}),
+    ...(extras.statusPage ? { status_page: extras.statusPage } : {}),
     ...(typeof extras.healthObservable === 'boolean' ? { health_observable: extras.healthObservable } : {}),
     ...sourceEvidence(source.mode, resolvedSourceState, ok)
   };
@@ -831,7 +832,7 @@ async function parsePublicHtml(provider, source) {
     const incident = makeIncident(provider, source, conclusion);
     return providerStatus(provider, source, conclusion.title, conclusion.color, true, '', logs, [incident], maintenance, undefined, extras);
   }
-  if (conclusion.kind === 'access-gated') return providerStatus(provider, source, conclusion.status || `${provider.name} current health requires authenticated vendor access`, 'blue', true, conclusion.message || 'The public source confirms the official authenticated status channel. No operational conclusion was inferred.', logs, [], maintenance, 'available', { ...extras, healthAccess: 'authenticated', healthObservable: false });
+  if (conclusion.kind === 'access-gated') return providerStatus(provider, source, conclusion.status || `${provider.name} current health requires authenticated vendor access`, 'blue', true, conclusion.message || 'The public source confirms the official authenticated status channel. No operational conclusion was inferred.', logs, [], maintenance, 'available', { ...extras, healthAccess: 'authenticated', healthObservable: false, statusPage: source.pageUrl || '' });
   if (conclusion.kind === 'healthy') return providerStatus(provider, source, conclusion.status || `${provider.name} reports normal service`, 'green', true, '', logs, [], maintenance, undefined, extras);
   if (feedResult?.source_state === 'available') return feedResult;
   return providerStatus(provider, source, 'Limited official source', 'blue', false, conclusion.message, logs, [], maintenance, 'limited', extras);

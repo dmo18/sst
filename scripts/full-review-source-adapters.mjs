@@ -68,7 +68,9 @@ export const fullReviewOverrides = {
   crowdstrike: {
     mode: 'status-access-reference',
     url: 'https://www.crowdstrike.com/en-us/contact-us/',
-    pageUrl: 'https://supportportal.crowdstrike.com/',
+    // The Falcon status page itself. It redirects to the Falcon sign-in, so it
+    // is only a link for operators, never something the collector reads.
+    pageUrl: 'https://status.falcon.crowdstrike.com/',
     sourceName: 'CrowdStrike official support access page',
     healthAccess: 'authenticated',
     regionScope: 'us'
@@ -397,8 +399,8 @@ export function parseAuthenticatedStatusReference(value, provider = {}) {
     if (!confirmsPortal || !confirmsAlerts) return null;
     return {
       kind: 'access-gated',
-      status: 'Current CrowdStrike service notices require authenticated Support Portal access',
-      message: 'CrowdStrike confirms that technical support and Tech Alerts are delivered through its authenticated Support Portal. The public source confirms the current official access path; no Falcon operational conclusion is inferred from the public page.'
+      status: 'CrowdStrike publishes Falcon status only after a Falcon console sign-in (authenticated Support Portal access for Tech Alerts)',
+      message: 'CrowdStrike has no public status page; Falcon status is shown only after you sign in to the Falcon console. Sign in to see it. No Falcon operational conclusion is inferred from public pages.'
     };
   }
   if (provider.id === 'intermedia') {

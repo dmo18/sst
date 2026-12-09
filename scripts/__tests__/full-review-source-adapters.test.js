@@ -191,7 +191,8 @@ test('Backblaze FireHydrant current US incident remains structured service-impac
 test('authenticated vendor health channels are live official references without false operational conclusions', () => {
   const crowdstrike = fullReviewConclusion({ id: 'crowdstrike', name: 'CrowdStrike' }, '<main>Log in to the CrowdStrike Support portal to create and manage your support cases, subscribe to Tech Alerts and Release notes, and access our knowledge base.</main>');
   assert.equal(crowdstrike.kind, 'access-gated');
-  assert.match(crowdstrike.status, /authenticated Support Portal access/i);
+  assert.match(crowdstrike.status, /Falcon console sign-in/i);
+  assert.match(crowdstrike.message, /no public status page/i);
 
   const intermedia = fullReviewConclusion({ id: 'intermedia', name: 'Intermedia' }, '<main><h2>System Status</h2><p>Intermedia\'s status dashboard can be seen on the homepage of your control panel when you log in.</p></main>');
   assert.equal(intermedia.kind, 'access-gated');

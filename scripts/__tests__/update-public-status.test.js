@@ -336,6 +336,7 @@ test('verified public source overrides use current first-party sources', () => {
   assert.equal(additionalPublicOverrides.kaseya.regionScope, 'us');
   assert.equal(additionalPublicOverrides.okta.regionScope, 'us');
   assert.equal(additionalPublicOverrides.crowdstrike.healthAccess, 'authenticated');
+  assert.equal(additionalPublicOverrides.crowdstrike.pageUrl, 'https://status.falcon.crowdstrike.com/');
   assert.equal(additionalPublicOverrides.intermedia.healthAccess, 'authenticated');
 });
 
