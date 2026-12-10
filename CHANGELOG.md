@@ -10,6 +10,10 @@ The project uses semantic versioning. Dates are shown in ISO format. The newest 
 
 ## Unreleased
 
+### Notices and planned work on the status screen (December 10, 2026)
+
+- The status screen lists vendor notices and planned work that are in progress now, such as Slack's encryption rollout, in a "Notices and planned work" section with the end time when the vendor gives one. A service's panel lists its own. They never change a state or a total, never enter the action queue and never reach the wallboard; items whose end time has passed are dropped. Emergency maintenance with customer impact is handled as before.
+
 ### Feed review: Microsoft 365 and CrowdStrike wording (December 9, 2026)
 
 - A review of all 42 feeds on production found every source read live and the payload current. The Microsoft and CrowdStrike complaints were about what the screen said, not about broken collection.

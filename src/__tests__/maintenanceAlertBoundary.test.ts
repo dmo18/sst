@@ -88,3 +88,22 @@ test('in-progress maintenance remains context and never enters the operator acti
   assert.equal(model.actionQueue.some(item => item.kind === 'maintenance'), false);
   assert.equal(model.actionQueue.length, 0);
 });
+
+test('planned work and vendor notices are listed for reading and never become a state, total or action', async () => {
+  const notice = { ...payload.maintenance![0], id: 'slack:1584:maintenance', providerId: 'backblaze', title: 'Hybrid Post-Quantum Encryption Updates', ends_at: '' };
+  const model = buildIssueConsoleModel({ ...payload, maintenance: [], planned_in_progress: [notice] }, 'v3');
+
+  assert.deepEqual(model.plannedWork.map(item => item.title), ['Hybrid Post-Quantum Encryption Updates']);
+  assert.equal(model.incidentCount, 0);
+  assert.equal(model.maintenance.length, 0);
+  assert.equal(model.ongoingMaintenanceCount, 0);
+  assert.equal(model.diagnostics[0].serviceState, 'operational');
+  assert.equal(model.actionQueue.length, 0);
+
+  const { readFile } = await import('node:fs/promises');
+  const poller = await readFile(new URL('../usePayloadPoller.ts', import.meta.url), 'utf8');
+  assert.match(poller, /maintenance: emergencyMaintenance,/);
+  assert.match(poller, /planned_in_progress: \(payload\.maintenance \|\| \[\]\)\.filter\(item => item\.status === 'in_progress' && !emergencyMaintenance\.includes\(item\)\)/);
+  const wallboard = await readFile(new URL('../WallboardV2.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(wallboard, /planned_in_progress|plannedWork/);
+});

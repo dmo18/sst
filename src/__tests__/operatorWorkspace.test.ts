@@ -33,6 +33,7 @@ function fixture(): IssueConsoleModel {
       }
     ],
     maintenance: [],
+    plannedWork: [],
     diagnostics: [
       {
         id: 'alpha', provider: 'Alpha', category: 'Identity', serviceState: 'major', sourceState: 'available', sourceHealth: 'healthy', truthBasis: 'vendor-incident', attention: 'critical', status: 'Major outage', message: 'Sign-in delays', source: 'https://status.example/alpha', sourceHost: 'status.example', ok: true, checkedAt: generatedAt, sourceType: 'statuspage', downloadLog: [], priority: 90, criticality: 'high', tags: ['identity'], services: ['SSO'], clientImpact: '', technicianAction: '', searchText: 'alpha identity sso', changed: true, evidenceTier: 'structured', sourceConfidence: 'high', parserVersion: '1', schemaFingerprint: 'a', schemaChanged: false, schemaCanary: null, sourceReliability: null, lastSuccessAt: generatedAt, consecutiveFailures: 0, lastSemanticChangeAt: generatedAt, componentStatus: [], dataQualityScore: 96, sourceLatencyMs: 120, collectionAttemptCount: 1, collectionSuccessCount: 1, collectionFailureCount: 0, freshnessState: 'fresh', activeIncidentCount: 1, maintenanceCount: 0, problemComponentCount: 0

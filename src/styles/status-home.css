@@ -380,6 +380,13 @@
 
 .app-frame[data-surface="home"] .sh-row.is-major::before { background: var(--sh-major); }
 .app-frame[data-surface="home"] .sh-row.is-degraded::before { background: #e08a00; }
+.app-frame[data-surface="home"] .sh-row.is-notice::before { background: var(--sh-accent); }
+
+.app-frame[data-surface="home"] .sh-section-note {
+  margin: -2px 0 8px;
+  color: var(--sh-ink-soft);
+  font-size: 14px;
+}
 .app-frame[data-surface="home"] .sh-row:hover { background: #f6f8fb; }
 
 .app-frame[data-surface="home"] .sh-row-text {

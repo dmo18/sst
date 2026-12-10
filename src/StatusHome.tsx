@@ -369,6 +369,8 @@ export function StatusHome({ model, lifecycle, now, onRefresh, browserCheckedAt 
   const unconfirmed = services.filter(source => source.serviceState === 'unknown');
   const working = services.filter(source => source.serviceState === 'operational');
   const ongoingMaintenance = model.maintenance.filter(item => item.status === 'in_progress');
+  // Planned work whose end time has passed since collection is dropped rather than shown as current.
+  const plannedWork = model.plannedWork.filter(item => !(parseTime(item.ends_at) && parseTime(item.ends_at) < now));
   const needle = query.trim().toLowerCase();
   const listed = services.filter(source =>
     (filter === 'all' || (filter === 'working' ? source.serviceState === 'operational' : source.serviceState !== 'operational'))
@@ -437,6 +439,26 @@ export function StatusHome({ model, lifecycle, now, onRefresh, browserCheckedAt 
               </section>
             )}
 
+            {plannedWork.length > 0 && (
+              <section className="sh-section" aria-labelledby="sh-planned">
+                <h2 id="sh-planned">Notices and planned work <span>{plannedWork.length}</span></h2>
+                <p className="sh-section-note">Posted by the vendor as planned work or a notice. Not counted as an outage and does not change any status.</p>
+                <ul className="sh-rows">{plannedWork.map(item => (
+                  <li key={item.id}>
+                    <button type="button" className="sh-row is-notice" onClick={() => setSelectedId(item.providerId)}>
+                      <ProviderIcon id={item.providerId} name={item.provider} />
+                      <span className="sh-row-text">
+                        <span className="sh-row-head"><b>{item.provider}</b></span>
+                        <span className="sh-row-title">{item.title}</span>
+                      </span>
+                      <span className="sh-row-when">{item.ends_at ? `Until ${dayAndClock(item.ends_at, now)}` : `Since ${dayAndClock(item.starts_at || item.announced_at || '', now)}`}</span>
+                      <svg className="sh-chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </button>
+                  </li>
+                ))}</ul>
+              </section>
+            )}
+
             {advisories && advisories.items.length > 0 && services.some(source => source.id === 'microsoft365') && (
               <section className="sh-section" aria-labelledby="sh-ms-advisories">
                 <h2 id="sh-ms-advisories">Microsoft admin feed <span>Unofficial</span></h2>
@@ -482,7 +504,7 @@ export function StatusHome({ model, lifecycle, now, onRefresh, browserCheckedAt 
         </div>
         {footer}
       </div>
-      {selected && <ServiceDetail source={selected} incidents={incidentsFor(selected.id)} maintenance={model.maintenance.filter(item => item.providerId === selected.id)} now={now} onClose={() => setSelectedId(null)} advisories={advisories} />}
+      {selected && <ServiceDetail source={selected} incidents={incidentsFor(selected.id)} maintenance={[...model.maintenance, ...plannedWork].filter(item => item.providerId === selected.id)} now={now} onClose={() => setSelectedId(null)} advisories={advisories} />}
     </div>
   );
 }
