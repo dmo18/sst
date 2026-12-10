@@ -325,6 +325,12 @@ export interface StatusPayload {
   providers: ProviderStatus[];
   incidents: Incident[];
   maintenance?: Maintenance[];
+  /**
+   * Routine planned work and vendor notices that are in progress now. Set in
+   * the browser by operationalPayload; listed on the status screen only and
+   * never used for a state, a total or the wallboard.
+   */
+  planned_in_progress?: Maintenance[];
   changes: StatusChange[];
   history: StatusChange[];
   live_truth?: BrowserLiveTruth;

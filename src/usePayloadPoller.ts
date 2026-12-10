@@ -56,6 +56,7 @@ export function operationalPayload(payload: StatusPayload): StatusPayload {
       ongoing_maintenance_count: emergencyMaintenance.filter(item => item.status === 'in_progress').length
     },
     maintenance: emergencyMaintenance,
+    planned_in_progress: (payload.maintenance || []).filter(item => item.status === 'in_progress' && !emergencyMaintenance.includes(item)),
     providers: payload.providers.map(provider => ({
       ...provider,
       maintenance_count: maintenanceCount.get(provider.id) || 0

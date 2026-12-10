@@ -121,6 +121,8 @@ export interface IssueConsoleModel {
   affectedCount: number;
   briefs: IssueBrief[];
   maintenance: Maintenance[];
+  /** Planned work and notices in progress. Shown for reading only; never a state or a total. */
+  plannedWork: Maintenance[];
   diagnostics: DiagnosticSource[];
   correlations: EventCorrelation[];
   actionQueue: ActionItem[];
@@ -523,6 +525,10 @@ export function buildIssueConsoleModel(payload: StatusPayload, version: string, 
     affectedCount: payload.summary.affected_provider_count,
     briefs,
     maintenance,
+    plannedWork: (payload.planned_in_progress || []).map(item => {
+      const reference = item.latest_update || item.starts_at || payload.generated_at;
+      return { ...item, title: utcTextToEastern(item.title, reference), note: utcTextToEastern(item.note, reference) };
+    }).sort((a, b) => Date.parse(b.latest_update || b.starts_at || '') - Date.parse(a.latest_update || a.starts_at || '')),
     diagnostics,
     correlations,
     actionQueue: buildActionQueue(briefs, diagnostics),
