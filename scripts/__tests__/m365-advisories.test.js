@@ -75,13 +75,13 @@ test('a stale, undated or unrecognized page yields no items and is not ok', () =
 
 test('the supplement stays out of the status payload, the wallboard and the totals', async () => {
   const [collector, pkg, release, ignore, wallboard, compact, model, home, reader] = await Promise.all([
-    read('scripts/collect-m365-advisories.mjs'), read('package.json'), read('.github/workflows/refresh-pages.yml'), read('.gitignore'),
+    read('scripts/collect-m365-advisories.mjs'), read('package.json'), read('scripts/collector-loop.mjs'), read('.gitignore'),
     read('src/WallboardV2.tsx'), read('src/CompactIncidentBoard.tsx'), read('src/statusViewModel.ts'), read('src/StatusHome.tsx'), read('src/microsoftAdvisories.ts')
   ]);
   assert.doesNotMatch(collector, /status\.json/);
   assert.match(collector, /finally\(\(\) => process\.exit\(0\)\)/);
   assert.match(pkg, /emit-status-contract && node scripts\/collect-m365-advisories\.mjs"/);
-  assert.match(release, /cp public\/m365-advisories\.json dist\/ 2>\/dev\/null \|\| rm -f dist\/m365-advisories\.json/);
+  assert.match(release, /if \(fs\.existsSync\(advisoriesFile\)\) fs\.copyFileSync\(advisoriesFile/);
   assert.match(ignore, /^public\/m365-advisories\.json$/m);
   for (const source of [wallboard, compact, model]) assert.doesNotMatch(source, /advisor/i);
   assert.match(home, /Unofficial/);

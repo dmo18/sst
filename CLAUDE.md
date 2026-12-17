@@ -14,6 +14,7 @@ Build and maintain a free, static, first-party-only MSP service-intelligence app
 - No paid API.
 - No credentials or secrets in the repository or browser.
 - No authenticated tenant data.
+- The browser reads collected data from this repository only: the `status-data` branch through `raw.githubusercontent.com`, with the copy bundled in the last Pages release as fallback (`src/statusDataSource.ts`).
 - No browser-side vendor feed calls, with one exception: after loading the audited payload the browser may re-read official Statuspage summaries (`src/liveStatusTruth.ts`) using the collector's parser. The audited payload stays the baseline, a failed re-read changes nothing, and no other vendor source is called from the browser.
 - No synthetic monitoring used as vendor-health evidence.
 - No third-party outage scraping, with one labelled exception: `scripts/collect-m365-advisories.mjs` reads the University of Pennsylvania's public relay of Microsoft's admin-console advisories into `m365-advisories.json`. It is supplementary reading on the status screen's Microsoft 365 panel, marked Unofficial. It must never set a service state, create an incident in `status.json`, change a total, or reach the wallboard, and it is dropped when unreadable or more than an hour old.
@@ -31,6 +32,7 @@ Build and maintain a free, static, first-party-only MSP service-intelligence app
 - Primary compact wallboard target: 458 by 291 pixels.
 - Normal browser refresh interval: 180 seconds while visible.
 - Payload freshness warning threshold: 20 minutes.
+- Data refresh: `collect-status.yml` collects every five minutes and publishes to the `status-data` branch. Pages is redeployed only when code changes.
 - GitHub is a high-criticality DevOps provider sourced from the official GitHub Status summary API.
 
 Do not restore obsolete 90-provider assumptions unless the catalog and consolidation files are deliberately changed and validated.
@@ -60,9 +62,10 @@ src/styles/wallboard-v2.css              dedicated wallboard overlay, compact la
 src/styles/status-home.css               default status screen (15px base, 14px floor), never the wallboard
 src/easternTime.ts                       UTC times in vendor text shown as Eastern
 src/styles/readable.css                  technical console light theme and readability layer (15px base, 14px floor), never the wallboard
-.github/workflows/refresh-pages.yml       Pages build and deployment
-.github/workflows/status-freshness-watch.yml deployed freshness recovery
-.github/workflows/refresh-continuity.yml  bounded refresh continuity heartbeat
+.github/workflows/refresh-pages.yml       Pages build and deployment, code changes only
+.github/workflows/collect-status.yml      looping five-minute collector that publishes the status-data branch
+scripts/collector-loop.mjs               collector loop: collect, validate, force-push one orphan data commit
+src/statusDataSource.ts                  data branch URL and release-copy fallback
 .github/workflows/product-experience.yml  deployed product experience verification
 ```
 
@@ -92,7 +95,7 @@ Emergency maintenance remains an incident only when it is in progress and explic
 
 A structurally valid fallback record is not live source coverage. `valid_status_percent` describes payload record validity only. `coverage_percent` and `live_source_coverage_percent` describe current successfully captured first-party observations.
 
-Each Pages workflow run must report official-source live coverage in its run summary and annotate incomplete coverage as a warning. Report coverage as complete only when every active provider has live current official source coverage, no provider is blind, and no limited fallback record was needed. Do not post per-refresh commit statuses because scheduled runs reuse the same commit and exhaust GitHub's per-commit/context status limit. A truthful degraded source status must not block publication of an otherwise valid fail-closed payload.
+Each Pages workflow run and each collector cycle must report official-source live coverage in its run summary and annotate incomplete coverage as a warning. Report coverage as complete only when every active provider has live current official source coverage, no provider is blind, and no limited fallback record was needed. Do not post per-refresh commit statuses because scheduled runs reuse the same commit and exhaust GitHub's per-commit/context status limit. A truthful degraded source status must not block publication of an otherwise valid fail-closed payload.
 
 ### GitHub monitoring contract
 
@@ -178,8 +181,9 @@ GitHub Pages deployment is a separate failure domain from build and test.
 - Do not generate repeated commits to retry a stuck Pages deployment.
 - `actions/deploy-pages` has a maximum internal wait of 600000 milliseconds. Larger values are capped.
 - If Pages is stuck, inspect the Pages environment and deployment object before changing code.
-- Scheduled freshness recovery must not interrupt an active release. A running release is taken over only after 45 minutes, beyond its two 20 minute job budgets. A run that never started is replaced after 12 minutes.
-- Keep Pages deployments to about six an hour. The release cron runs every ten minutes, and the watcher and the continuity keeper never dispatch within nine minutes of the previous release start, whatever its outcome. From October 31 to November 10, 2026, at about eleven an hour, Pages accepted same-commit deployments without publishing them.
+- Never redeploy Pages to refresh data. Pages releases run only for a push to `main` or a manual dispatch. From October 31 to November 10, 2026, at about eleven same-commit deployments an hour, and again from December 14 to 17, 2026, at about five an hour, Pages accepted deployments without publishing them.
+- Live data goes to the `status-data` branch from `collect-status.yml`: one orphan commit, force-pushed, so the branch never grows. Only the collector job gets `contents: write` (data branch push) and `actions: write` (dispatching its successor); vendor collection inside it runs with every token removed. Exactly one collector runs at a time (`status-collector` concurrency group); a push replaces it, anything else waits.
+- Do not add a keeper, watcher or second scheduler that dispatches releases or collectors.
 - A successful build does not mean the commit is live.
 - A release is complete only after Pages publication, production smoke checks, headless rendering, and the exact Yodeck check succeed.
 - `public/deploy-version.txt` is generated during the build and must not be committed.
@@ -200,7 +204,7 @@ npm run build
 npm audit --omit=dev --audit-level=high
 ```
 
-`npm test` must remain deterministic and must not contact live vendors. `npm run update-status` performs one live official-source generation. Generated `status.json` and `deploy-version.txt` files are build outputs and must not be committed.
+`npm test` must remain deterministic and must not contact live vendors. `npm run update-status` performs one live official-source generation. Generated `status.json` and `deploy-version.txt` files are build outputs and must not be committed to `main`; only the collector publishes `status.json` and `m365-advisories.json`, to the `status-data` branch.
 
 ## Documentation requirements
 

@@ -1,5 +1,18 @@
 # Production scheduler and recovery
 
+## Current design (December 17, 2026)
+
+Data refreshes no longer redeploy the site.
+
+- `.github/workflows/collect-status.yml` runs one job, `scripts/collector-loop.mjs`, that collects official status data every five minutes for 335 minutes. Each cycle runs the token-free collection, the enabled-provider audit, browser payload validation and the release contract, then force-pushes one orphan commit holding `status.json`, `m365-advisories.json` and `data-version.txt` to the `status-data` branch. A failed or rejected cycle publishes nothing, so the branch keeps the last valid payload and the browser marks it stale after 20 minutes.
+- Before it ends, the job dispatches the next collector, which waits in the `status-collector` concurrency queue. An hourly cron at minute 41 is a restart seed that also waits in that queue. A push to `main` replaces the running collector so new collector code takes effect at once.
+- The browser reads `https://raw.githubusercontent.com/dmo18/sst/status-data/status.json` first. That host caches for up to five minutes and ignores query strings, so the worst payload age is about ten minutes. When the data branch fails, is rejected or is stale, the browser reads the copy bundled with the last Pages release and shows the newer valid one.
+- `.github/workflows/refresh-pages.yml` runs only on a push to `main` or a manual dispatch, with the full release path. The ten-minute release cron, `repository_dispatch` recovery, `refresh-continuity.yml` and `status-freshness-watch.yml` were removed.
+
+Why: from December 14 to 17, 2026, at about 130 same-commit Pages deployments a day, Pages accepted most deployments without publishing them (92 of 113 failed production smoke on December 17, leaving the site almost four hours stale). GitHub also fired the ten-minute cron only one to three times a day, so a runner held all day by the continuity keeper drove the releases. The new design keeps one runner busy, as the keeper did, but makes about four runs a day instead of about 130, and Pages deploys only when the code changes.
+
+The sections below describe the earlier design and are kept as history.
+
 > Cadence since November 10, 2026: the release cron runs every ten minutes (`3-59/10`), and the freshness watcher and the continuity keeper never dispatch a release within nine minutes of the previous release start, whatever its outcome. That is about six Pages deployments an hour instead of eleven. The watcher treats the payload as stale at 14 minutes, and a release is taken over only after 45 minutes. The reason: from October 31 to November 10, at the earlier volume, Pages accepted same-commit deployments without publishing them. References to a five minute interval below describe the earlier design.
 
 

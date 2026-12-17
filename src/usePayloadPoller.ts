@@ -3,6 +3,7 @@ import { dataLifecycleReducer, initialDataLifecycle } from './dataLifecycle';
 import { applyBrowserLiveTruth } from './liveStatusTruth';
 import { ACTIVE_PROVIDER_CATALOG_HASH, ACTIVE_PROVIDER_IDS } from './providerCatalog';
 import { RequestOwnership } from './requestOwnership';
+import { statusDataUrls } from './statusDataSource';
 import type { StatusPayload } from './types';
 import { wirePayloadValidationErrors } from './wirePayloadValidation';
 
@@ -66,8 +67,10 @@ export function operationalPayload(payload: StatusPayload): StatusPayload {
   };
 }
 
-async function fetchStatus(signal: AbortSignal): Promise<StatusFetchResult> {
-  const response = await fetch(`${import.meta.env.BASE_URL}status.json?ts=${Date.now()}`, { cache: 'no-store', signal });
+type SourcedStatus = StatusFetchResult & { generatedAt: number };
+
+async function fetchStatusFrom(url: string, signal: AbortSignal): Promise<SourcedStatus> {
+  const response = await fetch(url, { cache: 'no-store', signal });
   if (!response.ok) throw new Error(`status.json returned HTTP ${response.status}`);
   const declaredBytes = Number(response.headers.get('content-length'));
   if (Number.isFinite(declaredBytes) && declaredBytes > MAX_BROWSER_PAYLOAD_BYTES)
@@ -90,7 +93,31 @@ async function fetchStatus(signal: AbortSignal): Promise<StatusFetchResult> {
   const freshnessWarning = payloadAgeMs > MAX_PAYLOAD_AGE_MS
     ? `status.json is stale (${Math.round(payloadAgeMs / 60000)} minutes old; maximum 20 minutes)`
     : null;
-  return { data: payload, freshnessWarning };
+  return { data: payload, freshnessWarning, generatedAt };
+}
+
+// The data branch is read first. The copy bundled with the last Pages release
+// is read only when the data branch fails or is stale, and the newer of the two
+// valid payloads is shown. Each copy passes the same validation, so a fallback
+// never weakens the fail-closed contract.
+async function fetchStatus(signal: AbortSignal): Promise<StatusFetchResult> {
+  const [primaryUrl, fallbackUrl] = statusDataUrls('status.json');
+  let primary: SourcedStatus | null = null;
+  let primaryError: unknown = null;
+  try {
+    primary = await fetchStatusFrom(primaryUrl, signal);
+    if (!primary.freshnessWarning) return primary;
+  } catch (error) {
+    if (signal.aborted) throw error;
+    primaryError = error;
+  }
+  try {
+    const fallback = await fetchStatusFrom(fallbackUrl, signal);
+    return primary && primary.generatedAt >= fallback.generatedAt ? primary : fallback;
+  } catch (error) {
+    if (primary) return primary;
+    throw primaryError ?? error;
+  }
 }
 
 export function usePayloadPoller(browserRefreshMs: number) {

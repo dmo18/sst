@@ -1,0 +1,68 @@
+name: Collect status data
+
+# One job collects official status data every five minutes and publishes each
+# validated collection to the status-data branch (scripts/collector-loop.mjs).
+# The site is redeployed only when its code changes, so data refreshes no
+# longer create Pages deployments. This replaces the ten-minute Pages release
+# cron, the continuity keeper and the freshness watcher.
+on:
+  # New collector code takes over at once.
+  push:
+    branches: [main]
+  # Restart seed. GitHub drops many scheduled runs on this repository, so the
+  # normal path is the handoff below; a seed that fires while a collector runs
+  # only waits in the concurrency queue and starts if that collector dies.
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Exactly one collector runs. A push replaces it; anything else waits.
+  group: status-collector
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    # The loop stops after 335 minutes, under this budget and GitHub's six-hour job limit.
+    timeout-minutes: 350
+    permissions:
+      # Push to the status-data branch and dispatch the next collector.
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run validate-providers
+      - name: Collect, validate and publish status data every five minutes
+        # Vendor collection runs in child processes with every GitHub token
+        # removed; only the publish step receives PUBLISH_TOKEN.
+        env:
+          PUBLISH_TOKEN: ${{ github.token }}
+          COLLECTOR_BUDGET_MINUTES: "335"
+        run: node scripts/collector-loop.mjs
+      - name: Hand off to the next collector
+        # Runs even after a failed loop so collection never simply stops; a run
+        # that a push replaced does not hand off. The dispatched run waits in
+        # the concurrency queue until this one ends.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-all-errors \
+            --request POST \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/collect-status.yml/dispatches" \
+            --data '{"ref":"main"}'
+          echo "Next collector dispatched."

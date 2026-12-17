@@ -10,6 +10,12 @@ The project uses semantic versioning. Dates are shown in ISO format. The newest 
 
 ## Unreleased
 
+### Data refresh without Pages redeploys (December 17, 2026)
+
+- Status data is now collected every five minutes by one long-running job (`collect-status.yml`, `scripts/collector-loop.mjs`) and published to the `status-data` branch as a single force-pushed commit. The dashboard reads it from raw.githubusercontent.com and falls back to the copy bundled with the last release, showing the newer valid payload.
+- The site is redeployed only when its code changes. The ten-minute release cron, freshness-recovery dispatches, the continuity keeper and the freshness watcher were removed. Before this, about 130 same-commit Pages deployments a day were made and, since December 14, most were accepted by Pages but never published.
+- Collection, validation, coverage reporting and the 20-minute stale warning are unchanged.
+
 ### Notices and planned work on the status screen (December 10, 2026)
 
 - The status screen lists vendor notices and planned work that are in progress now, such as Slack's encryption rollout, in a "Notices and planned work" section with the end time when the vendor gives one. A service's panel lists its own. They never change a state or a total, never enter the action queue and never reach the wallboard; items whose end time has passed are dropped. Emergency maintenance with customer impact is handled as before.

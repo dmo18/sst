@@ -100,22 +100,6 @@ test('source-health watch does not invent an Entra service incident', () => {
   assert.equal(state.active, false);
 });
 
-test('freshness workflow compares official live truth and can recover fresh-but-wrong payloads', async () => {
-  const workflow = await read('.github/workflows/status-freshness-watch.yml');
-  const watcher = await read('scripts/status-truth-watch.mjs');
-  assert.match(workflow, /Compare deployed state with live official structured truth/);
-  assert.match(workflow, /node scripts\/status-truth-watch\.mjs/);
-  assert.match(workflow, /steps\.truth\.outputs\.drift == 'true'/);
-  assert.match(workflow, /steps\.truth\.outputs\.stale == 'true'/);
-  assert.match(workflow, /repos\/\$\{GITHUB_REPOSITORY\}\/dispatches/);
-  assert.match(workflow, /"event_type":"freshness-recovery"/);
-  assert.doesNotMatch(workflow, /ageMinutes > 20/);
-  assert.match(watcher, /provider\.source_type === 'statuspage-json'/);
-  assert.match(watcher, /parseStatuspageSummary/);
-  assert.match(watcher, /parseAzureEntraStatus/);
-  assert.match(watcher, /official-incident-set-changed/);
-});
-
 test('browser live truth does not depend on GitHub scheduler timing or block audited payload rendering', async () => {
   const poller = await read('src/usePayloadPoller.ts');
   const lifecycle = await read('src/dataLifecycle.ts');
