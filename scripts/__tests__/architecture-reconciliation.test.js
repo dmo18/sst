@@ -130,7 +130,7 @@ test('CI uses current immutable action generations and CodeQL is enabled', () =>
   const workflows = ['.github/workflows/test.yml', '.github/workflows/refresh-pages.yml', '.github/workflows/codeql.yml'].map(read).join('\n');
   for (const match of workflows.matchAll(/uses:\s+([^\s@]+)@([^\s#]+)/g)) assert.match(match[2], /^[0-9a-f]{40}$/, `${match[1]} is not immutable`);
   assert.match(workflows, /actions\/checkout@[0-9a-f]{40} # v7\.0\.1/);
-  assert.match(workflows, /actions\/setup-node@[0-9a-f]{40} # v7\.0\.0/);
+  assert.match(workflows, /actions\/setup-node@[0-9a-f]{40} # v7\.2\.0/);
   assert.match(workflows, /github\/codeql-action\/init@[0-9a-f]{40} # v4/);
   assert.match(workflows, /github\/codeql-action\/analyze@[0-9a-f]{40} # v4/);
 });

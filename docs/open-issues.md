@@ -11,7 +11,8 @@ This file is the temporary authoritative backlog until repository Issues is enab
 ## GitHub usage reduction (December 17, 2026)
 
 - [x] Data refreshes publish to the `status-data` branch from one looping collector job instead of redeploying Pages about 130 times a day; the continuity keeper and the freshness watcher were removed.
-- [ ] Confirm after merge that the collector publishes every five minutes, the live payload stays under 20 minutes old, and a collector hands off to the next one after 335 minutes.
+- [x] Confirm after merge that the collector publishes every five minutes and the live payload stays under 20 minutes old. Collector run 50205613243 published cycles 1 and 2 at 01:59 and 02:04 UTC on December 18, and the live page read the data branch with no stale warning.
+- [ ] Confirm that a collector hands off to the next one after 335 minutes.
 - [ ] A hard freshness guarantee still needs a scheduler outside GitHub; the collector, its handoff and its hourly seed share GitHub's failure domain.
 
 ## Source truth review follow-up (November 10, 2026)
@@ -21,7 +22,7 @@ Fixed in the review: incident lifecycle read from prose, component de-duplicatio
 Open, needing an owner decision:
 
 - [x] Deployment volume. The release cron now runs every ten minutes, and the watcher and the continuity keeper never dispatch within nine minutes of the previous release start, whatever its outcome: about six Pages deployments an hour instead of eleven. The watcher treats the payload as stale at 14 minutes. A release is taken over only after 45 minutes, so recovery no longer cancels a release that can still finish.
-- [ ] Watch the first days at the new cadence: confirm the published payload age stays under 20 minutes and that Pages keeps publishing same-commit deployments.
+- [x] Watch the first days at the new cadence. Superseded: Pages stopped publishing same-commit deployments again from December 14, and data refreshes moved to the data branch on December 17.
 - [x] Browser vendor requests. The re-read of official Statuspage summaries is kept, because it shows a new incident within one browser refresh instead of one release interval, and it now uses the collector's parser. `CLAUDE.md` records it as the single permitted exception.
 - [x] Compact board order. Severity first is kept for the 458 by 291 tile, where two or three rows are visible and the most urgent incident should lead. `CLAUDE.md` records it as the exception to newest first.
 - [ ] CrowdStrike publishes service status only behind its authenticated support portal. It remains `unknown` by design.
@@ -34,9 +35,9 @@ Open, needing an owner decision:
 
 - [x] Identified the several-hour payload delay: GitHub cron events were missed or delayed despite a nominal five-minute schedule.
 - [x] Implemented renewable GitHub-native 330-second continuity with finite runner generations and an independent hourly restart seed.
-- [ ] Verify multiple consecutive successful recovery deployments after merge and that their published payload age stays within 20 minutes.
-- [ ] Verify a five-hour heartbeat handoff from one keeper generation to the next.
-- [ ] Consider independent production scheduling and freshness alerting to establish a hard maximum age, which GitHub Actions alone cannot guarantee.
+- [x] Verify multiple consecutive successful recovery deployments. Superseded: recovery deployments were removed on December 17.
+- [x] Verify a five-hour keeper handoff. Superseded: the keeper was removed on December 17; the collector handoff is tracked above.
+- [x] Consider independent production scheduling and freshness alerting. Tracked once, under the December 17 section above.
 
 ## Completed stabilization work
 
