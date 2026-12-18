@@ -10,7 +10,7 @@ test('browser collection feasibility record preserves the static canonical bound
     read('src/liveStatusTruth.ts'),
     read('scripts/update-public-status.mjs'),
     read('vite.config.ts'),
-    read('.github/workflows/refresh-pages.yml')
+    read('scripts/collector-loop.mjs')
   ]);
 
   assert.match(record, /80-provider catalog/);
@@ -25,5 +25,5 @@ test('browser collection feasibility record preserves the static canonical bound
   assert.match(collector, /enrichProviderHistory/);
   assert.match(collector, /buildCollectionIntelligence/);
   assert.match(vite, /provider\.sourceType === 'statuspage'/);
-  assert.match(scheduler, /cron: "3-59\/10 \* \* \* \*"/);
+  assert.match(scheduler, /export const CYCLE_MINUTES = 5;/);
 });

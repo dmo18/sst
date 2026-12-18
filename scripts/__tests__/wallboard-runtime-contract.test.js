@@ -10,18 +10,17 @@ test('production HTML does not load a legacy wallboard DOM controller', async ()
   assert.equal((html.match(/<script\b/g) || []).length, 1, 'only the Vite module entry should execute');
 });
 
-test('Pages deployment is serialized, fully validated, bounded, and schedule-optimized', async () => {
+test('Pages deployment is serialized, fully validated, bounded, and code-only', async () => {
   const workflow = await read('.github/workflows/refresh-pages.yml');
   const releaseContract = await read('scripts/release-contract.mjs');
   assert.match(workflow, /concurrency:\s*\n\s*group:\s*pages-release\s*\n\s*cancel-in-progress:\s*false/);
   assert.match(workflow, /build:\s*[\s\S]*timeout-minutes:\s*20/);
   assert.match(workflow, /deploy:\s*[\s\S]*timeout-minutes:\s*20/);
   assert.doesNotMatch(workflow, /Cancel superseded Pages deployment/);
-  assert.match(workflow, /name:\s*Run deterministic tests\s*\n\s*if:\s*github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\s*\n\s*run:\s*npm test/);
-  assert.match(workflow, /name:\s*Run TypeScript checking\s*\n\s*if:\s*github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\s*\n\s*run:\s*npm run typecheck/);
-  assert.match(workflow, /name:\s*Audit complete dependency graph\s*\n\s*if:\s*github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\s*\n\s*run:\s*npm audit --audit-level=high/);
-  assert.match(workflow, /verified-app-shell-\$\{\{ github\.sha \}\}/);
-  assert.match(workflow, /name:\s*Restore verified application shell/);
+  assert.match(workflow, /name:\s*Run deterministic tests\s*\n\s*run:\s*npm test/);
+  assert.match(workflow, /name:\s*Run TypeScript checking\s*\n\s*run:\s*npm run typecheck/);
+  assert.match(workflow, /name:\s*Audit complete dependency graph\s*\n\s*run:\s*npm audit --audit-level=high/);
+  assert.doesNotMatch(workflow, /schedule:|repository_dispatch/);
   assert.doesNotMatch(workflow, /npm audit[^\n]*--omit=dev/);
   assert.match(workflow, /status_state:\s*\$\{\{ steps\.verify-status\.outputs\.state \}\}/);
   assert.match(workflow, /run:\s*node --experimental-strip-types scripts\/verify-release-contract\.mjs public\/status\.json/);
@@ -35,17 +34,6 @@ test('Pages deployment is serialized, fully validated, bounded, and schedule-opt
   assert.match(workflow, /node scripts\/verify-yodeck-wallboard\.mjs/);
   assert.doesNotMatch(workflow, /--window-size=458,291/);
   assert.match(workflow, /view=wallboard&alerts=36h&layoutProbe=yodeck/);
-});
-
-test('freshness and live-truth recovery never dispatch over an active release', async () => {
-  const workflow = await read('.github/workflows/status-freshness-watch.yml');
-  assert.match(workflow, /actions\/workflows\/refresh-pages\.yml\/runs\?per_page=20/);
-  assert.match(workflow, /new Set\(\['queued', 'in_progress', 'waiting', 'requested', 'pending'\]\)/);
-  assert.match(workflow, /steps\.truth\.outputs\.stale == 'true' \|\| steps\.truth\.outputs\.drift == 'true'/);
-  assert.match(workflow, /steps\.release\.outputs\.active == 'true'/);
-  assert.match(workflow, /steps\.release\.outputs\.active != 'true'/);
-  assert.match(workflow, /node scripts\/status-truth-watch\.mjs/);
-  assert.match(workflow, /group:\s*status-freshness-watch\s*\n\s*cancel-in-progress:\s*false/);
 });
 
 test('wallboard controls and persistence are React-owned', async () => {

@@ -29,12 +29,13 @@ Status timestamp: 2026-08-19 18:33 Eastern Time
 | Product evidence | Healthy | Run #34 (`31539671901`) passed premium, product-depth, Microsoft 365, provider/NUSO, desktop, and mobile browser gates. |
 | Status Contract | Healthy | Public payloads use Status Contract v3 and canonical provider catalog identity. |
 | Provider catalog | Healthy | 80 raw entries canonicalize to 80 active providers; membership/counts are derived rather than hardcoded. |
+| Data refresh | Changed December 17, 2026 | One looping collector publishes validated data to the `status-data` branch every five minutes; Pages is redeployed only for code changes. |
 | Browser polling | Healthy | `usePayloadPoller` owns bounded retrieval, validation, freshness, cadence, visibility recovery, and successful-check telemetry. |
 | Operator cadence | Healthy | 60-second browser payload retrieval cadence. |
 | Wallboard cadence | Healthy | Three-minute default with bounded 15-second through one-hour `refresh=` override. |
 | Source reliability | Healthy | Bounded seven-day and thirty-day observation windows remain active. |
 | Parser trust | Healthy | Canary/quarantine affects source trust without changing vendor service truth. |
-| Public browser security | Healthy | Restrictive CSP, same-origin data retrieval, local application/logo assets. |
+| Public browser security | Healthy | Restrictive CSP, data retrieval from this repository only (the `status-data` branch on raw.githubusercontent.com, with the same-origin release copy as fallback), local application/logo assets. |
 | Supply chain | Healthy | Immutable current action SHAs, CodeQL v4, complete dependency audit, Dependabot, quality gates, and opt-in pre-commit hook. |
 | Current-browser render | Healthy | Recovery release #1345 passed deployed current-Chromium rendering. |
 | Legacy-browser render | Healthy | Recovery release #1345 passed pinned pre-Cascade-Layers Chromium CDP runtime verification. |

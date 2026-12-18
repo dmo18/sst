@@ -210,7 +210,7 @@ Pages releases remain serialized with `cancel-in-progress: false`.
 
 Code-changing releases perform provider validation, quality, deterministic tests, TypeScript, complete dependency audit, token-free live collection, Status Contract/catalog validation, release reconciliation, application build, verified shell publication, Pages deployment, production smoke, current-browser render, pinned pre-Cascade-Layers Chromium wallboard render, exact current-Chromium 458x291 Yodeck verification, artifact upload, and deployed intelligence publication.
 
-Scheduled live-data refreshes reuse the verified shell for the exact same commit and skip unchanged code verification/build work when the artifact is present. They still run live collection, wire/release validation, deployment, smoke, current-browser rendering, exact Yodeck verification, and status publication.
+Code releases run only for a push to `main` or a manual dispatch. Live data is refreshed separately: `.github/workflows/collect-status.yml` runs `scripts/collector-loop.mjs`, which collects and validates every five minutes and force-pushes one orphan commit to the `status-data` branch. The browser reads that branch through `raw.githubusercontent.com` and falls back to the payload bundled with the last release (`src/statusDataSource.ts`, `src/usePayloadPoller.ts`). Data refreshes never create Pages deployments.
 
 ## Post-deploy product evidence
 

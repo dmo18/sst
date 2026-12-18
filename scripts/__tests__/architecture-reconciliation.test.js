@@ -135,16 +135,14 @@ test('CI uses current immutable action generations and CodeQL is enabled', () =>
   assert.match(workflows, /github\/codeql-action\/analyze@[0-9a-f]{40} # v4/);
 });
 
-test('scheduled releases reuse a verified commit-keyed app shell and skip unchanged verification work', () => {
+test('every Pages release is a code release with full verification', () => {
   const workflow = read('.github/workflows/refresh-pages.yml');
-  assert.match(workflow, /verified-app-shell-\$\{\{ github\.sha \}\}/);
-  assert.match(workflow, /if: github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\n\s+run: npm test/);
-  assert.match(workflow, /if: github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\n\s+run: npm run typecheck/);
-  assert.match(workflow, /if: github\.event_name != 'schedule' && github\.event_name != 'repository_dispatch'\n\s+run: npm audit --audit-level=high/);
-  assert.match(workflow, /Restore verified application shell/);
-  assert.match(workflow, /Fail-safe application build when reusable shell is unavailable/);
+  assert.doesNotMatch(workflow, /schedule:|repository_dispatch|verified-app-shell/);
+  assert.match(workflow, /name: Run deterministic tests\n\s+run: npm test/);
+  assert.match(workflow, /name: Run TypeScript checking\n\s+run: npm run typecheck/);
+  assert.match(workflow, /name: Audit complete dependency graph\n\s+run: npm audit --audit-level=high/);
+  assert.match(workflow, /name: Build verified application shell\n\s+run: \|\n\s+npm run build:app/);
 });
-
 test('pinned pre-cascade-layer Chromium resolves a published snapshot below the Chrome 98 ceiling', () => {
   const workflow = read('.github/workflows/refresh-pages.yml');
   const resolver = read('scripts/resolve-legacy-chromium.mjs');

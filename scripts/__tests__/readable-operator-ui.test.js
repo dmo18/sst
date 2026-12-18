@@ -122,8 +122,8 @@ test('release checks open the technical console explicitly', async () => {
     assert.ok(experience.includes(`TARGET_URL="\${PAGE_URL}?console=full&${probe}=`), probe);
 });
 
-test('the compact wallboard column may shrink and a failed release still renews the keeper', async () => {
-  const [glance, keeper] = await Promise.all([read('src/styles/wallboard-glance.css'), read('.github/workflows/refresh-continuity.yml')]);
+test('the compact wallboard column may shrink and a failed collector still hands off', async () => {
+  const [glance, collector] = await Promise.all([read('src/styles/wallboard-glance.css'), read('.github/workflows/collect-status.yml')]);
   assert.match(glance, /\.compact-incident-board \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(keeper, /workflow_run\.conclusion == 'success' \|\| github\.event\.workflow_run\.conclusion == 'failure'/);
+  assert.match(collector, /name: Hand off to the next collector\n(?:\s+#[^\n]*\n)*\s+if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}/);
 });

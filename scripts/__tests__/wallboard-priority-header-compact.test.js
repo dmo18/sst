@@ -32,21 +32,3 @@ test('458x291 signage keeps Priority signals inline with freshness telemetry', a
   assert.match(css, /wallboard-mini-telemetry\s*\{[\s\S]*position:\s*static\s*!important[\s\S]*font-size:\s*8px\s*!important/);
   assert.match(css, /wallboard-alert-provider-rail\s*\{[\s\S]*height:\s*32px\s*!important[\s\S]*margin:\s*0\s*!important/);
 });
-
-test('freshness recovery detects a missed release, spaces dispatches, and replaces only wedged releases', async () => {
-  const watcher = await read('.github/workflows/status-freshness-watch.yml');
-  const truthWatch = await read('scripts/status-truth-watch.mjs');
-
-  assert.match(watcher, /cron:\s*"2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*"/);
-  assert.match(watcher, /stale_active=/);
-  assert.match(watcher, /stale_ids=/);
-  assert.match(watcher, /name:\s*Cancel wedged Pages releases/);
-  assert.match(watcher, /actions\/runs\/\$\{id\}\/cancel/);
-  assert.match(watcher, /steps\.release\.outputs\.stale_active == 'true'/);
-  assert.match(watcher, /takeoverAfterMinutes = 45/);
-  assert.match(watcher, /queuedTakeoverAfterMinutes = 12/);
-  assert.match(watcher, /runAgeMinutes\(run\) >= takeoverThreshold\(run\)/);
-  assert.match(watcher, /minReleaseSpacingMinutes = 9/);
-  assert.match(watcher, /steps\.release\.outputs\.recent != 'true'/);
-  assert.match(truthWatch, /const STALE_AFTER_MINUTES = 14/);
-});

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { utcTextToEastern } from './easternTime.ts';
+import { statusDataUrls } from './statusDataSource.ts';
 
 /**
  * Supplementary Microsoft 365 workload advisories, relayed by a third party
@@ -68,10 +69,16 @@ export function useMicrosoftAdvisories(refreshKey: string): MicrosoftAdvisories 
   const [advisories, setAdvisories] = useState<MicrosoftAdvisories | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL}m365-advisories.json?ts=${Date.now()}`, { cache: 'no-store' })
+    // Data branch first, then the copy bundled with the last release. Either
+    // must still pass readMicrosoftAdvisories, which drops an old or bad file.
+    const read = (url: string) => fetch(url, { cache: 'no-store' })
       .then(response => response.ok ? response.json() : null)
-      .then(raw => { if (!cancelled) setAdvisories(readMicrosoftAdvisories(raw, Date.now())); })
-      .catch(() => { if (!cancelled) setAdvisories(null); });
+      .then(raw => readMicrosoftAdvisories(raw, Date.now()))
+      .catch(() => null);
+    const [primaryUrl, fallbackUrl] = statusDataUrls('m365-advisories.json');
+    void read(primaryUrl)
+      .then(primary => primary || read(fallbackUrl))
+      .then(result => { if (!cancelled) setAdvisories(result); });
     return () => { cancelled = true; };
   }, [refreshKey]);
   return advisories;

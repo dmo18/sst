@@ -8,6 +8,12 @@ Last reviewed: 2026-10-26
 
 This file is the temporary authoritative backlog until repository Issues is enabled and any remaining administrative work is migrated into issue records.
 
+## GitHub usage reduction (December 17, 2026)
+
+- [x] Data refreshes publish to the `status-data` branch from one looping collector job instead of redeploying Pages about 130 times a day; the continuity keeper and the freshness watcher were removed.
+- [ ] Confirm after merge that the collector publishes every five minutes, the live payload stays under 20 minutes old, and a collector hands off to the next one after 335 minutes.
+- [ ] A hard freshness guarantee still needs a scheduler outside GitHub; the collector, its handoff and its hourly seed share GitHub's failure domain.
+
 ## Source truth review follow-up (November 10, 2026)
 
 Fixed in the review: incident lifecycle read from prose, component de-duplication and truncation, page-text rules run over JSON, schema fingerprint false positives, the browser's separate Statuspage parser, stalled browser fetches, the post-deployment freshness check. Structured first-party JSON replaced rendered pages and feeds for Microsoft 365, ConnectWise, HaloPSA, N-able, Cove Data Protection, RingCentral, Salesforce, Google Workspace, Google Cloud, Sophos, Keeper, Xero, NUSO and Bitdefender GravityZone.
