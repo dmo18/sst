@@ -10,6 +10,11 @@ The project uses semantic versioning. Dates are shown in ISO format. The newest 
 
 ## Unreleased
 
+### Thread added (December 21, 2026)
+
+- Thread, the AI service desk for MSPs, is now monitored from its official Statuspage summary (`https://status.getthread.com/api/v2/summary.json`) under MSP Platforms, as a high-criticality provider. The catalog is 82 raw entries with 43 active.
+- Thread's trust center (`https://trust.getthread.com`) is a Vanta compliance page with no service state and no public feed, so it is not collected. The technician guidance points to it for security updates.
+
 ### Data refresh without Pages redeploys (December 17, 2026)
 
 - Status data is now collected every five minutes by one long-running job (`collect-status.yml`, `scripts/collector-loop.mjs`) and published to the `status-data` branch as a single force-pushed commit. The dashboard reads it from raw.githubusercontent.com and falls back to the copy bundled with the last release, showing the newer valid payload.

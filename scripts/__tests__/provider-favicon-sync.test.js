@@ -11,9 +11,9 @@ test('provider favicon source list covers every generated recognition brand', as
     'sentinelone', 'sophos', 'dnsfilter', 'connectwise', 'halopsa', 'ninjaone', 'jumpcloud', 'jamf', 'addigy',
     'atera', 'syncro', 'kaseya', 'n-able', 'superops', 'crowdstrike', 'huntress', 'eset', 'proofpoint', 'mimecast',
     'barracuda', 'knowbe4', 'crashplan', 'cove-data-protection', 'sharefile', 'ultradns', 'linode', 'ringcentral',
-    '8x8', 'nextiva', 'intermedia', 'twilio', 'salesforce', 'monday-com', 'docusign', 'nuso'
+    '8x8', 'nextiva', 'intermedia', 'twilio', 'salesforce', 'monday-com', 'docusign', 'nuso', 'thread'
   ];
-  assert.equal(settings.minimumResolved, 35);
+  assert.equal(settings.minimumResolved, 36);
   assert.deepEqual([...settings.providers].sort(), [...expected].sort());
   const sync = await read('scripts/sync-provider-favicons.mjs');
   assert.match(sync, /settings\.providers\.filter\(id => byId\.has\(id\)\)/);
@@ -62,7 +62,7 @@ test('provider artwork wrappers can preserve a dark official-product plate', () 
   assert.match(svg, /fill="#005255"/);
 });
 
-test('provider artwork fetching retries transient network and server failures without lowering the 35-provider gate', async () => {
+test('provider artwork fetching retries transient network and server failures without lowering the 36-provider gate', async () => {
   const sync = await read('scripts/sync-provider-favicons.mjs');
   const settings = JSON.parse(await read('config/provider-favicon-sources.json'));
   assert.match(sync, /const FETCH_ATTEMPTS = 3/);
@@ -70,7 +70,7 @@ test('provider artwork fetching retries transient network and server failures wi
   assert.match(sync, /response\.status >= 500/);
   assert.match(sync, /attempt <= FETCH_ATTEMPTS/);
   assert.match(sync, /150 \* attempt/);
-  assert.equal(settings.minimumResolved, 35);
+  assert.equal(settings.minimumResolved, 36);
 });
 
 test('provider UI uses build-generated local artwork paths without runtime external image requests', async () => {

@@ -1,5 +1,5 @@
 {
-  "minimumResolved": 35,
+  "minimumResolved": 36,
   "providers": [
     "sentinelone",
     "sophos",
@@ -35,7 +35,8 @@
     "salesforce",
     "monday-com",
     "docusign",
-    "nuso"
+    "nuso",
+    "thread"
   ],
   "assetOverrides": {
     "crowdstrike": {

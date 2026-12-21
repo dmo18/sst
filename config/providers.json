@@ -829,5 +829,23 @@
     "enabled": true,
     "sourceType": "statuspage",
     "url": "https://status.yardi.com/api/v2/summary.json"
+  },
+  {
+    "id": "thread",
+    "name": "Thread",
+    "category": "MSP Platforms",
+    "priority": 88,
+    "enabled": true,
+    "sourceType": "statuspage",
+    "url": "https://status.getthread.com/api/v2/summary.json",
+    "criticality": "high",
+    "tags": [
+      "msp",
+      "service-desk",
+      "chat",
+      "voice"
+    ],
+    "client_impact": "May affect client chat, Voice, triage, or ticket sync between Thread and the PSA.",
+    "technician_action": "Follow the instructions in the Thread incident and check trust.getthread.com for security updates. Use phone, email, or the PSA directly while Thread is affected."
   }
 ]
